@@ -5,8 +5,7 @@ Zama FHEVM. The cap and spend state stay encrypted, and each spend attempt
 is evaluated without revealing on-chain whether it was applied or blocked
 by the cap.
 
-> Status: hackathon submission draft. Not yet submitted; final wording,
-> demo and X post still require team approval before any public release.
+> BNB Privacy Hackathon submission (Zama track). Demo: https://noctis1234.github.io/blindcap/
 
 ## How it works
 

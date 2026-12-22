@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BlindCap — Confidential Spending Cap for On-Chain Agents</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--card:#131a22;--line:#263241;--text:#e8eef4;--muted:#9fb0c0;--accent:#5eead4;--warn:#fbbf24;--bad:#f87171;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+main{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:8px 0 12px}h2{margin:34px 0 12px}h3{margin:0 0 8px}
+.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.lede{color:var(--muted);font-size:18px;max-width:780px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.muted{color:var(--muted)}.small{font-size:13px}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+button{background:#1b2836;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650}
+button:hover,button[aria-selected="true"]{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#06231d;border-color:var(--accent)}
+input,select{width:100%;background:#0e151d;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0 12px}
+label{font-size:13px;color:var(--muted);font-weight:650}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.panel{display:none}.panel.active{display:block}
+.stat{font-size:30px;font-weight:800}.pass{color:var(--ok)}.fail{color:var(--bad)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left}th{color:var(--muted)}
+.notice{border-left:4px solid var(--warn);background:#1d1a10;padding:14px 16px;border-radius:8px}
+.status{min-height:28px;font-weight:700}.masked{letter-spacing:.18em}
+footer{margin-top:44px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">BlindCap · BSC testnet · Zama FHE</div>
+  <h1>A confidential spending cap for on-chain agents.</h1>
+  <p class="lede">The cap and spend state stay encrypted, and the applied/blocked status itself is an encrypted handle (agent/owner only). That is not a claim that applied and blocked spends are indistinguishable overall: our pre-registered timing gate failed (42/120, disclosed below), so timing can still separate them.</p>
+  <p class="notice"><strong>Demo status — simulated walkthrough + live decrypt wired, label stays until verified end-to-end:</strong> the four role views below are a local, simulated walkthrough (cap 100, epoch 1, 8 attempts). The <strong>Live vault</strong> panel below is wired to the real BlindCap vault on BSC testnet (chain 97) at <span class="mono">0x54d0d60b8e4c44d98d2948fcf161d9a71beeea1a</span>: read-only state loads from chain, and decryption runs only when the vault <strong>owner</strong> connects their browser wallet and signs a contract-scoped decryption permit (off-chain, no transaction, no gas). No private key is embedded in this page or any backend. The owner-side decrypt was verified read-only by the team (initialCap 100, capRemaining 100, spentTotal 0, vaultBalance 200; publiclyDecryptableFlags all false; no spend has occurred on this vault yet, so there is no applied/blocked live status to show). The "simulated" label comes off only after the live decrypt runs end-to-end from this page and an independent cross-check matches. Testnet only, no real funds.</p>
+
+
+  <h2>Live vault — real owner decryption (BSC testnet, chain 97)</h2>
+  <section class="card" id="panel-live">
+    <p class="small mono" id="liveState">Loading live vault state…</p>
+    <p class="muted">Connect the vault owner wallet and sign the decryption permit to decrypt initial cap, cap remaining, spent total and vault balance from chain. Anyone else gets a clear refusal — decryption is owner-only by ACL, and this page holds no key. Plaintext stays in this tab; it is cleared on account/chain change.</p>
+    <div class="grid" id="liveValues"></div>
+    <p><button class="primary" id="liveDecrypt">Connect owner wallet &amp; decrypt live vault</button></p>
+    <p class="status" id="liveStatus" aria-live="polite"></p>
+    <p class="small muted">Verified snapshot (owner-side, read-only, before this page went live): initialCap 100 · capRemaining 100 · spentTotal 0 · vaultBalance 200 · epoch 1 · budgetRemaining 8 · no spend yet on this vault.</p>
+  </section>
+
+  <h2>Try the four views (simulated walkthrough)</h2>
+  <div class="tabs" role="tablist" aria-label="Role views">
+    <button role="tab" aria-selected="true" data-role="owner">Owner</button>
+    <button role="tab" aria-selected="false" data-role="agent">Agent</button>
+    <button role="tab" aria-selected="false" data-role="auditor">Auditor</button>
+    <button role="tab" aria-selected="false" data-role="public">Public</button>
+  </div>
+
+  <section class="card panel active" id="panel-owner">
+    <h3>Owner — masked by default</h3>
+    <p class="muted">Decrypt on click only, with a short-lived, contract-scoped permit. Plaintext stays in session memory; it is never sent to a server or analytics.</p>
+    <div class="grid">
+      <div><div class="small muted">Initial cap (demo)</div><div class="stat masked" data-owner-value>••••</div></div>
+      <div><div class="small muted">Spent total (demo)</div><div class="stat masked" data-owner-value>••••</div></div>
+      <div><div class="small muted">Cap remaining (demo)</div><div class="stat masked" data-owner-value>••••</div></div>
+      <div><div class="small muted">Attempts left this epoch</div><div class="stat" id="ownerAttempts">8</div></div>
+    </div>
+    <p><button class="primary" id="ownerDecrypt">Decrypt cap &amp; spent</button>
+    <button id="ownerHide">Hide</button></p>
+    <p class="small muted">Top-up means “close epoch &amp; open a new cap” — never an in-place increase. Each attempt reveals at most whether it fit; the probe budget bounds how much an agent can probe.</p>
+  </section>
+
+  <section class="card panel" id="panel-agent">
+    <h3>Agent — status only</h3>
+    <p class="muted">The agent never receives the cap, spent total, remaining headroom, a progress bar, or a suggested maximum. A blocked attempt returns one merged message, whatever the reason.</p>
+    <label for="amount">Spend amount (demo units)</label>
+    <input id="amount" type="number" min="1" step="1" value="25">
+    <label for="recipient">Recipient</label>
+    <input id="recipient" value="0x000000000000000000000000000000000000dEaD">
+    <p class="small muted">Client requirement: fixed-length calldata padding — spend calldata is padded to <strong>580 bytes</strong> for every attempt, applied or blocked. On this page that padding is stated in text only: the form is local JavaScript with no ABI call, and it does not yet carry the real <span class="mono">spend(...)</span> fields (nonce, expiry, epoch, chainId, contract) or build real padded calldata.</p>
+    <p><button class="primary" id="agentSpend">Submit encrypted spend attempt</button></p>
+    <p class="status" id="agentStatus" aria-live="polite">No attempt yet this session.</p>
+    <p><button id="agentDecrypt" disabled>Decrypt my status</button></p>
+    <p class="small muted">Attempts left this epoch: <span id="agentAttempts">8</span>. Every attempt consumes its nonce and one probe-budget unit, including a blocked one. There is no one-tap “retry lower”.</p>
+  </section>
+
+  <section class="card panel" id="panel-auditor">
+    <h3>Auditor — read-only</h3>
+    <p class="muted">Read-only — you can decrypt cap and spent for epochs you were granted. No spend, top-up, or agent-rotation controls, and no per-intent status by default.</p>
+    <div class="grid">
+      <div><div class="small muted">Initial cap (demo)</div><div class="stat masked" data-auditor-value>••••</div></div>
+      <div><div class="small muted">Spent total (demo)</div><div class="stat masked" data-auditor-value>••••</div></div>
+    </div>
+    <p><button class="primary" id="auditorDecrypt">Decrypt cap &amp; spent</button>
+    <button id="auditorHide">Hide</button></p>
+    <p class="small warn">ACL grants cannot be revoked retroactively. Rotating the auditor cuts off future epochs only; handles already granted stay decryptable by the previous auditor.</p>
+  </section>
+
+  <section class="card panel" id="panel-public">
+    <h3>Public / explorer view</h3>
+    <p class="muted">This is all an outside observer gets from the contract state: contract, epoch, attempt count, timestamps. No amounts and no cap are decryptable, and the applied/blocked status field itself is encrypted (agent/owner only) — but the timing channel disclosed below failed its gate, so applied and blocked spends are <strong>not</strong> claimed indistinguishable overall.</p>
+    <table>
+      <tr><th>Field</th><th>Visible</th></tr>
+      <tr><td>Epoch</td><td>1 (simulated here; official vault also epoch 1, epochOpen true, budgetRemaining 0 — read-only)</td></tr>
+      <tr><td>Spend attempts</td><td id="publicAttempts">0</td></tr>
+      <tr><td>Amount / cap / spent</td><td>Encrypted — not decryptable</td></tr>
+      <tr><td>Applied or blocked</td><td>Encrypted status — agent/owner only</td></tr>
+    </table>
+  </section>
+
+  <h2>We attacked our own design — and publish the negative result</h2>
+  <p class="muted">Pre-registered paired cohort, N=120 (60 applied / 60 blocked), BSC testnet. Fixed-length client-side calldata padding removed measurable gas-channel separation under our locked classifier. Our overall pre-registered gate <strong>failed on timing</strong>, so we do <strong>not</strong> claim applied and blocked spends are indistinguishable overall.</p>
+  <div class="grid">
+    <div class="card"><div class="small muted">Spend calldata</div><div class="stat">580B</div><p class="muted">120/120 attempts, applied and blocked alike.</p></div>
+    <div class="card"><div class="small muted">Gas-only classifier</div><div class="stat pass">60/120</div><p class="muted">50%, 95% CI [41.19%, 58.81%] — chance level.</p></div>
+    <div class="card"><div class="small muted">Combined classifier</div><div class="stat pass">58/120</div><p class="muted">48.3%, 95% CI [39.58%, 57.19%] — chance level.</p></div>
+    <div class="card"><div class="small muted">Timing-only classifier</div><div class="stat fail">42/120</div><p class="muted">35%, 95% CI [27.05%, 43.88%] excludes 50% — <strong>gate FAIL</strong>, disclosed in full.</p></div>
+  </div>
+  <p class="small muted">Limits, stated plainly: padding is a client-side requirement; the cohort CSV schema deviated from the pre-register (disclosed in the repo); paired-sign gas was underpowered (m=1) and is not cited separately; median timing was identical (31 blocks) and paired-sign delta_block showed no separation (p=0.5515) — which does not turn the failed gate into a pass, and the classifier is not inverted after reveal.</p>
+
+  <h2>ACL matrix</h2>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <tr><th>Handle</th><th>Owner</th><th>Auditor</th><th>Agent</th><th>Recipient</th><th>Public</th></tr>
+    <tr><td>Initial cap / cap remaining / spent total</td><td>Decrypt</td><td>Decrypt</td><td><strong>Never</strong></td><td>No</td><td>No</td></tr>
+    <tr><td>Own intent status (ebool)</td><td>Decrypt</td><td>No (default)</td><td>Own only</td><td>No</td><td>No</td></tr>
+    <tr><td>Vault balance / last transferred</td><td>Decrypt</td><td>No (default)</td><td>No</td><td>Own payout only*</td><td>No</td></tr>
+  </table>
+  <p class="small muted">* A recipient can learn their own payout by decrypting their balance, so the recipient is not promised ignorance of the outcome. No handle is ever publicly decryptable; every UI decryption is a user decryption by the granted party.</p>
+  </div>
+
+  <h2>Deployment (BSC testnet, chain 97)</h2>
+  <div class="card">
+    <p class="small">cUSDCMock<br><span class="mono">0xbD875FBC6048461f703691793049Da082CeF9e78</span></p>
+    <p class="small">BlindCap v3 <strong>live demo vault</strong> (epoch 1, cap 100, budget 8, no spend yet)<br><span class="mono">0x54d0d60b8e4c44d98d2948fcf161d9a71beeea1a</span></p>
+    <p class="small">BlindCap v3 official demo vault (smoke, budgetRemaining 0)<br><span class="mono">0xdbf93865260030fcfc5d8d6c3d5ef365d410c4b5</span></p>
+    <p class="small">Comparison smoke vault only (not the demo vault)<br><span class="mono">0xf8638d0195588b8d5fc88de3f7c14c00655d2a89</span></p>
+    <p class="small muted">Both smoke vaults ran real smoke transactions; the simulated numbers on this page (epoch 1, 8 attempts, cap 100) are not their on-chain state. Read-only state of the official vault (eth_call, chain 97): owner <span class="mono">0x143BE82DA60Efc434484900FcDF9ff78fCb5a280</span>, agent <span class="mono">0x682428E33Fa70fe2e0c1931cf23ABc137A9ea869</span>, auditor <span class="mono">0x7128eE2e42CbDe6CB0c0866c869d46255f6Ae0c7</span>, token = cUSDCMock above, epoch 1, epochOpen true, budgetRemaining 0, publiclyDecryptableFlags (capRemaining, spentTotal, lastStatus, vaultBalance) = false / false / false / false. Because budgetRemaining is 0, no live spend is claimed on this vault. The N=120 cohort used 120 vault instances of the same v3 bytecode. Testnet only.</p>
+  </div>
+
+  <footer>BlindCap — a working confidential-cap mechanism plus a measured, honestly reported leakage reduction on the calldata/gas channel, including the negative result.</footer>
+</main>
+<script>
+(function(){
+  var cap=100, spent=0, attemptsLeft=8, attempts=0, pending=null;
+  var tabs=document.querySelectorAll('[data-role]');
+  tabs.forEach(function(tab){tab.addEventListener('click',function(){
+    tabs.forEach(function(t){t.setAttribute('aria-selected','false')});
+    tab.setAttribute('aria-selected','true');
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    document.getElementById('panel-'+tab.dataset.role).classList.add('active');
+  })});
+  function setValues(selector, values){
+    document.querySelectorAll(selector).forEach(function(el,i){
+      el.textContent=values?values[i]:'••••';
+      el.classList.toggle('masked',!values);
+    });
+  }
+  document.getElementById('ownerDecrypt').addEventListener('click',function(){
+    setValues('[data-owner-value]',[cap,spent,cap-spent]);
+  });
+  document.getElementById('ownerHide').addEventListener('click',function(){setValues('[data-owner-value]',null)});
+  document.getElementById('auditorDecrypt').addEventListener('click',function(){
+    setValues('[data-auditor-value]',[cap,spent]);
+  });
+  document.getElementById('auditorHide').addEventListener('click',function(){setValues('[data-auditor-value]',null)});
+  var status=document.getElementById('agentStatus');
+  var decryptBtn=document.getElementById('agentDecrypt');
+  document.getElementById('agentSpend').addEventListener('click',function(){
+    var amount=Number(document.getElementById('amount').value);
+    if(!Number.isFinite(amount)||amount<=0){status.textContent='Enter an amount above zero.';return}
+    if(attemptsLeft<=0){pending=false;status.textContent='Submitted — decrypt your status to see the result.';decryptBtn.disabled=false;return}
+    attemptsLeft-=1;attempts+=1;
+    pending=amount<=cap-spent;
+    if(pending){spent+=amount}
+    document.getElementById('agentAttempts').textContent=attemptsLeft;
+    document.getElementById('ownerAttempts').textContent=attemptsLeft;
+    document.getElementById('publicAttempts').textContent=attempts;
+    status.textContent='Simulated locally — no calldata was built or submitted. Decrypt your status to see the simulated result.';
+    decryptBtn.disabled=false;
+  });
+  decryptBtn.addEventListener('click',function(){
+    if(pending===null)return;
+    status.textContent=pending?'Applied.':'Not applied in this epoch.';
+    decryptBtn.disabled=true;
+  });
+})();
+</script>
+<script src="./assets/live.bundle.js" defer></script>
+</body>
+</html>
